@@ -113,7 +113,8 @@ def save_submission(data):
             }
             supa.table("respostas").insert(supa_data).execute()
         except Exception as e:
-            pass # Silencioso para não assustar o aluno, erro logado localmente
+            print(f"ERRO SUPABASE: {e}")
+            pass # Continua silencioso para o aluno, mas avisa no console
 
 @st.cache_data(ttl=600)
 def get_cached_exam():
@@ -124,18 +125,28 @@ with st.sidebar:
     st.image("https://upload.wikimedia.org/wikipedia/commons/4/4b/Scales_of_justice.svg", width=80)
     st.title("Vils Forensics")
     st.caption("Sistema de Avaliação L-Vils")
-    gemini_key = st.text_input("Sua GEMINI_API_KEY (Apenas Prof.)", type="password")
+    senha_admin = st.text_input("Acesso Docente", type="password")
+    gemini_key = ""
+    if senha_admin == "leo2026":
+        gemini_key = st.text_input("Sua GEMINI_API_KEY", type="password")
 
 
 # ==========================================
-# ABAS DE NAVEGAÇÃO STREAMLIT (Tabs)
+# GESTÃO DE VISIBILIDADE (MODO ALUNO VS MODO PROFESSOR)
 # ==========================================
-aba_prof, aba_aluno, aba_tribunal = st.tabs(["🏗️ O Gerador (Sala do Professor)", "👨‍🎓 Aplicação (Prova do Aluno)", "⚖️ O Tribunal (Correção Automatizada)"])
+if senha_admin == "leo2026":
+    aba_prof, aba_aluno, aba_tribunal = st.tabs(["🏗️ O Gerador (Sala do Professor)", "👨‍🎓 Aplicação (Prova do Aluno)", "⚖️ O Tribunal (Correção Automatizada)"])
+    container_aluno = aba_aluno
+else:
+    aba_prof = None
+    aba_tribunal = None
+    container_aluno = st.container()
 
 # -------------------------------------------------------------
 # ABA 1: GERADOR DO PROFESSOR
 # -------------------------------------------------------------
-with aba_prof:
+if aba_prof is not None:
+    with aba_prof:
     st.header("1. Forja da Prova com DNA Leo Vils")
     st.write("Suba uma bibliografia oficial (PDF). A IA gerará 5 questões complexas no Seu Estilo.")
     
@@ -225,7 +236,7 @@ with aba_prof:
 # -------------------------------------------------------------
 # ABA 2: A PROVA DO ALUNO (Visualização Oculta + Captura de Dados)
 # -------------------------------------------------------------
-with aba_aluno:
+with container_aluno:
     st.header("2. Ambiente do Aluno (Resolução da Prova)")
     st.write("Preencha seus dados para liberar o acesso ao enunciado sorteado para você.")
     
@@ -313,7 +324,8 @@ with aba_aluno:
 # -------------------------------------------------------------
 # ABA 3: TRIBUNAL FORENSE (Estilometria e Diagnóstico)
 # -------------------------------------------------------------
-with aba_tribunal:
+if aba_tribunal is not None:
+    with aba_tribunal:
     st.header("3. Máquina da Verdade (Correção Automatizada)")
     st.write("Navegue pelas provas submetidas pelos seus alunos em tempo real. O Tribunal lerá as respostas submetidas e procurará pelas Armadilhas Acadêmicas Falsas plantadas para cada aluno individualmente.")
     
