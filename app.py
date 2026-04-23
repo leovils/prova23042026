@@ -147,90 +147,90 @@ else:
 # -------------------------------------------------------------
 if aba_prof is not None:
     with aba_prof:
-    st.header("1. Forja da Prova com DNA Leo Vils")
-    st.write("Suba uma bibliografia oficial (PDF). A IA gerará 5 questões complexas no Seu Estilo.")
+        st.header("1. Forja da Prova com DNA Leo Vils")
+        st.write("Suba uma bibliografia oficial (PDF). A IA gerará 5 questões complexas no Seu Estilo.")
     
-    modo_criacao = st.radio("Selecione o Método de Criação:", ["Gerar via Inteligência Artificial (Upload de PDF)", "Escrever Questões Manualmente"])
+        modo_criacao = st.radio("Selecione o Método de Criação:", ["Gerar via Inteligência Artificial (Upload de PDF)", "Escrever Questões Manualmente"])
     
-    if modo_criacao == "Gerar via Inteligência Artificial (Upload de PDF)":
-        uploaded_file = st.file_uploader("Suba o Capítulo do Livro ou Artigo (PDF)", type="pdf")
+        if modo_criacao == "Gerar via Inteligência Artificial (Upload de PDF)":
+            uploaded_file = st.file_uploader("Suba o Capítulo do Livro ou Artigo (PDF)", type="pdf")
         
-        if st.button("🧬 Extrair Dados e Gerar a Prova (5 Questões)"):
-            if not gemini_key:
-                st.error("Insira a chave do Gemini na barra lateral primeiro.")
-            elif not uploaded_file:
-                st.error("Faça o upload do PDF primeiro.")
-            else:
-                with st.spinner("Extraindo e aplicando DNA Quantitativo Vils... (Leva ~15seg)"):
-                    pdf_text = extract_text_from_pdf(uploaded_file)
-                    db_prova, msg = generate_questions(pdf_text, gemini_key)
+            if st.button("🧬 Extrair Dados e Gerar a Prova (5 Questões)"):
+                if not gemini_key:
+                    st.error("Insira a chave do Gemini na barra lateral primeiro.")
+                elif not uploaded_file:
+                    st.error("Faça o upload do PDF primeiro.")
+                else:
+                    with st.spinner("Extraindo e aplicando DNA Quantitativo Vils... (Leva ~15seg)"):
+                        pdf_text = extract_text_from_pdf(uploaded_file)
+                        db_prova, msg = generate_questions(pdf_text, gemini_key)
                     
-                    if db_prova:
+                        if db_prova:
+                            get_cached_exam.clear()
+                            st.success("Tudo Salvo no Banco Local! Sucesso.")
+                            st.balloons()
+                            st.rerun()
+                        else:
+                            st.error(f"Falhou: {msg}")
+
+        else:
+            st.write("Crie sua própria prova digitando os enunciados abaixo. Elas irão direto para o banco de sorteio da roleta.")
+            with st.form("form_manual_exam"):
+                q1_enunciado = st.text_area("Enunciado da Questão 1:", height=100)
+                q1_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 1 - separados por vírgula):")
+            
+                st.write("---")
+                q2_enunciado = st.text_area("Enunciado da Questão 2:", height=100)
+                q2_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 2 - separados por vírgula):")
+            
+                st.write("---")
+                q3_enunciado = st.text_area("Enunciado da Questão 3 (Opcional):", height=100)
+                q3_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 3 - separados por vírgula):")
+            
+                if st.form_submit_button("💾 Salvar Prova Manual no Banco de Dados"):
+                    if not q1_enunciado:
+                        st.error("Você precisa fornecer pelo menos a primeira questão.")
+                    else:
+                        manual_questions = [
+                            {
+                                "id": "Q1",
+                                "enunciado": q1_enunciado,
+                                "conceitos_chave": [c.strip() for c in q1_gabarito.split(",")] if q1_gabarito else []
+                            },
+                            {
+                                "id": "Q2",
+                                "enunciado": q2_enunciado,
+                                "conceitos_chave": [c.strip() for c in q2_gabarito.split(",")] if q2_gabarito else []
+                            }
+                        ]
+                        if q3_enunciado:
+                            manual_questions.append({
+                                "id": "Q3",
+                                "enunciado": q3_enunciado,
+                                "conceitos_chave": [c.strip() for c in q3_gabarito.split(",")] if q3_gabarito else []
+                            })
+                    
+                        prova_manual = {
+                            "exam_title": "Prova Personalizada do Professor",
+                            "questions": manual_questions
+                        }
+                    
+                        with open("exam_db.json", "w", encoding='utf-8') as f:
+                            json.dump(prova_manual, f, indent=4, ensure_ascii=False)
+                    
                         get_cached_exam.clear()
-                        st.success("Tudo Salvo no Banco Local! Sucesso.")
+                        st.success("Prova manual gravada no banco com sucesso!")
                         st.balloons()
                         st.rerun()
-                    else:
-                        st.error(f"Falhou: {msg}")
 
-    else:
-        st.write("Crie sua própria prova digitando os enunciados abaixo. Elas irão direto para o banco de sorteio da roleta.")
-        with st.form("form_manual_exam"):
-            q1_enunciado = st.text_area("Enunciado da Questão 1:", height=100)
-            q1_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 1 - separados por vírgula):")
-            
-            st.write("---")
-            q2_enunciado = st.text_area("Enunciado da Questão 2:", height=100)
-            q2_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 2 - separados por vírgula):")
-            
-            st.write("---")
-            q3_enunciado = st.text_area("Enunciado da Questão 3 (Opcional):", height=100)
-            q3_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 3 - separados por vírgula):")
-            
-            if st.form_submit_button("💾 Salvar Prova Manual no Banco de Dados"):
-                if not q1_enunciado:
-                    st.error("Você precisa fornecer pelo menos a primeira questão.")
-                else:
-                    manual_questions = [
-                        {
-                            "id": "Q1",
-                            "enunciado": q1_enunciado,
-                            "conceitos_chave": [c.strip() for c in q1_gabarito.split(",")] if q1_gabarito else []
-                        },
-                        {
-                            "id": "Q2",
-                            "enunciado": q2_enunciado,
-                            "conceitos_chave": [c.strip() for c in q2_gabarito.split(",")] if q2_gabarito else []
-                        }
-                    ]
-                    if q3_enunciado:
-                        manual_questions.append({
-                            "id": "Q3",
-                            "enunciado": q3_enunciado,
-                            "conceitos_chave": [c.strip() for c in q3_gabarito.split(",")] if q3_gabarito else []
-                        })
-                    
-                    prova_manual = {
-                        "exam_title": "Prova Personalizada do Professor",
-                        "questions": manual_questions
-                    }
-                    
-                    with open("exam_db.json", "w", encoding='utf-8') as f:
-                        json.dump(prova_manual, f, indent=4, ensure_ascii=False)
-                    
-                    get_cached_exam.clear()
-                    st.success("Prova manual gravada no banco com sucesso!")
-                    st.balloons()
-                    st.rerun()
-
-    exam_db = get_cached_exam()
-    if exam_db:
-        st.divider()
-        st.subheader("Banco Local Ativo: " + exam_db.get("exam_title", "Prova Quant"))
-        for i, q in enumerate(exam_db.get("questions", [])):
-            with st.expander(f"📚 Questão {i+1} - Gerada"):
-                st.write("**Enunciado:**", q.get("enunciado", ""))
-                st.info(f"**Gabarito Oculto (Requisitos):** {', '.join(q.get('conceitos_chave', []))}")
+        exam_db = get_cached_exam()
+        if exam_db:
+            st.divider()
+            st.subheader("Banco Local Ativo: " + exam_db.get("exam_title", "Prova Quant"))
+            for i, q in enumerate(exam_db.get("questions", [])):
+                with st.expander(f"📚 Questão {i+1} - Gerada"):
+                    st.write("**Enunciado:**", q.get("enunciado", ""))
+                    st.info(f"**Gabarito Oculto (Requisitos):** {', '.join(q.get('conceitos_chave', []))}")
 
 
 # -------------------------------------------------------------
@@ -326,55 +326,55 @@ with container_aluno:
 # -------------------------------------------------------------
 if aba_tribunal is not None:
     with aba_tribunal:
-    st.header("3. Máquina da Verdade (Correção Automatizada)")
-    st.write("Navegue pelas provas submetidas pelos seus alunos em tempo real. O Tribunal lerá as respostas submetidas e procurará pelas Armadilhas Acadêmicas Falsas plantadas para cada aluno individualmente.")
+        st.header("3. Máquina da Verdade (Correção Automatizada)")
+        st.write("Navegue pelas provas submetidas pelos seus alunos em tempo real. O Tribunal lerá as respostas submetidas e procurará pelas Armadilhas Acadêmicas Falsas plantadas para cada aluno individualmente.")
     
-    todas_submissoes = load_submissions()
+        todas_submissoes = load_submissions()
     
-    if not todas_submissoes:
-        st.info("Nenhuma prova foi submetida pelos alunos ainda.")
-    else:
-        # Cria um selectbox com as provas dos alunos
-        opcoes_alunos = {f"RA: {s['identificacao']['ra']} - {s['identificacao']['nome']}": s for s in todas_submissoes}
-        aluno_selecionado = st.selectbox("Selecione um Estudante para Auditar:", list(opcoes_alunos.keys()))
+        if not todas_submissoes:
+            st.info("Nenhuma prova foi submetida pelos alunos ainda.")
+        else:
+            # Cria um selectbox com as provas dos alunos
+            opcoes_alunos = {f"RA: {s['identificacao']['ra']} - {s['identificacao']['nome']}": s for s in todas_submissoes}
+            aluno_selecionado = st.selectbox("Selecione um Estudante para Auditar:", list(opcoes_alunos.keys()))
         
-        prova_audit = opcoes_alunos[aluno_selecionado]
-        resposta_aluno = prova_audit["resposta_do_aluno"]
+            prova_audit = opcoes_alunos[aluno_selecionado]
+            resposta_aluno = prova_audit["resposta_do_aluno"]
         
-        st.write("---")
-        st.text_area("Resposta Registrada do Aluno:", value=resposta_aluno, height=200, disabled=True)
+            st.write("---")
+            st.text_area("Resposta Registrada do Aluno:", value=resposta_aluno, height=200, disabled=True)
         
-        if st.button("🕵️ Executar Auditoria Forense L-Vils na Prova deste Aluno"):
-            with st.spinner("Decodificando DNA da escrita e varrendo IAs..."):
-                metricas = forensic_engine.compute_stylometry(resposta_aluno)
-                flags_dna = forensic_engine.evaluate_style_against_dna(metricas)
-                armadilhas_pegas = forensic_engine.detect_traps(resposta_aluno, TRAPS)
+            if st.button("🕵️ Executar Auditoria Forense L-Vils na Prova deste Aluno"):
+                with st.spinner("Decodificando DNA da escrita e varrendo IAs..."):
+                    metricas = forensic_engine.compute_stylometry(resposta_aluno)
+                    flags_dna = forensic_engine.evaluate_style_against_dna(metricas)
+                    armadilhas_pegas = forensic_engine.detect_traps(resposta_aluno, TRAPS)
                 
-                st.divider()
-                st.subheader("📊 Ficha Criminal da Autoria e Qualimetria")
+                    st.divider()
+                    st.subheader("📊 Ficha Criminal da Autoria e Qualimetria")
                 
-                col_m1, col_m2, col_m3 = st.columns(3)
-                col_m1.metric("Contagem de Palavras", metricas['word_count'])
-                col_m2.metric("Riqueza Lexical (Diversidade)", f"{metricas['lexical_richness']}%")
-                col_m3.metric("Frase Típica (Tam. Médio)", f"{metricas['avg_sentence_length']} palvs.")
+                    col_m1, col_m2, col_m3 = st.columns(3)
+                    col_m1.metric("Contagem de Palavras", metricas['word_count'])
+                    col_m2.metric("Riqueza Lexical (Diversidade)", f"{metricas['lexical_richness']}%")
+                    col_m3.metric("Frase Típica (Tam. Médio)", f"{metricas['avg_sentence_length']} palvs.")
                 
-                if flags_dna:
-                    for flag in flags_dna:
-                        st.warning(flag)
-                else:
-                    st.success("✅ DNA da escrita sugere forte semelhança orgânica (humana ou IA extremamente sofisticada).")
+                    if flags_dna:
+                        for flag in flags_dna:
+                            st.warning(flag)
+                    else:
+                        st.success("✅ DNA da escrita sugere forte semelhança orgânica (humana ou IA extremamente sofisticada).")
                     
-                st.divider()
-                st.subheader("🚔 Alvo da Inversão Semântica")
+                    st.divider()
+                    st.subheader("🚔 Alvo da Inversão Semântica")
                 
-                # Lembra qual trap a Roleta mandou para este aluno em específico?
-                trap_alvo = prova_audit.get('armadilha_secreta_oculta_nessa_prova', 'Desconhecida')
-                st.info(f"🧠 **A armadilha plantada na tela deste aluno foi:** {trap_alvo}")
-                st.write("*(Leia a dissertação acima com atenção. Se o texto estiver argumentando e defendendo ativamente este absurdo estatístico listado acima, o aluno usou Inteligência Artificial copiando a nossa premissa invertida).*")
+                    # Lembra qual trap a Roleta mandou para este aluno em específico?
+                    trap_alvo = prova_audit.get('armadilha_secreta_oculta_nessa_prova', 'Desconhecida')
+                    st.info(f"🧠 **A armadilha plantada na tela deste aluno foi:** {trap_alvo}")
+                    st.write("*(Leia a dissertação acima com atenção. Se o texto estiver argumentando e defendendo ativamente este absurdo estatístico listado acima, o aluno usou Inteligência Artificial copiando a nossa premissa invertida).*")
                 
-                st.divider()
-                st.subheader("🎯 Checklist de Conceitos-Chave (Gabarito)")
-                st.write("Os seguintes conceitos deveriam ter sido citados de acordo com o Gerador da Prova:")
-                for gab in prova_audit["gabarito_esperado"]:
-                    for conceito in gab:
-                        st.write(f"- [ ] {conceito}")
+                    st.divider()
+                    st.subheader("🎯 Checklist de Conceitos-Chave (Gabarito)")
+                    st.write("Os seguintes conceitos deveriam ter sido citados de acordo com o Gerador da Prova:")
+                    for gab in prova_audit["gabarito_esperado"]:
+                        for conceito in gab:
+                            st.write(f"- [ ] {conceito}")
