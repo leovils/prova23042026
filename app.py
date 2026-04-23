@@ -177,8 +177,8 @@ with aba_prof:
             q3_gabarito = st.text_input("Gabarito (Conceitos esperados na resposta 3 - separados por vírgula):")
             
             if st.form_submit_button("💾 Salvar Prova Manual no Banco de Dados"):
-                if not q1_enunciado or not q2_enunciado:
-                    st.error("Você precisa fornecer pelo menos as 2 primeiras questões para a roleta funcionar.")
+                if not q1_enunciado:
+                    st.error("Você precisa fornecer pelo menos a primeira questão.")
                 else:
                     manual_questions = [
                         {
@@ -299,7 +299,7 @@ with aba_aluno:
                     },
                     "prova_fornecida": [q["enunciado"] for q in st.session_state['sessao_aluno']['questoes']],
                     "gabarito_esperado": [q["conceitos_chave"] for q in st.session_state['sessao_aluno']['questoes']],
-                    "armadilha_secreta_oculta_nessa_prova": trap_name,
+                    "armadilha_secreta_oculta_nessa_prova": "Micro-Injeção Cirúrgica (Nórdica - Inversão de p-valor)",
                     "resposta_do_aluno": resposta_final
                 }
                 save_submission(dados_submissao)
